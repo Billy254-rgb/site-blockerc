@@ -19,6 +19,8 @@
   button:disabled { opacity: .5; }
   li { list-style: none; background: var(--card); border-left: 5px solid var(--go); border-radius: 8px; padding: 12px; margin: 8px 0; }
   ul { padding: 0; }
+  .row label { flex: 1; }
+  #group input { width: auto; }
   time { display: block; font-size: 28px; font-variant-numeric: tabular-nums; margin: 4px 0 8px; }
   #offline { background: #a8322d; color: #fff; padding: 10px; border-radius: 8px; }
 </style>
@@ -36,12 +38,41 @@
 <button id="lock" class="main">Lock now</button>
 <p id="status" role="status"></p>
 
+<h2>Focus mode</h2>
+<p>Lock all the ticked apps at once, for the minutes above (60 if empty).</p>
+<div class="row" id="group"></div>
+<button id="focus" class="main">Start focus</button>
+
+<h2>Daily schedule</h2>
+<p>Blocks the site typed above, or the ticked apps if that box is empty, every day.</p>
+<div class="row">
+  <label>From <input id="start" type="time" value="22:00"></label>
+  <label>To <input id="end" type="time" value="06:00"></label>
+</div>
+<button id="save" class="main">Save schedule</button>
+<ul id="schedules"></ul>
+
 <h2>Active locks</h2>
 <ul id="locks"></ul>
 
 <script>
 const $ = id => document.getElementById(id);
-let locks = [];
+let locks = [], schedules = [];
+
+const apps = [['YouTube','youtube.com'],['TikTok','tiktok.com'],['Instagram','instagram.com'],['Facebook','facebook.com'],['Snapchat','snapchat.com'],['X','x.com']];
+let saved;
+try { saved = JSON.parse(localStorage.getItem('group')); } catch {}
+for (const [name, domain] of apps) {
+  const label = document.createElement('label');
+  const box = document.createElement('input');
+  box.type = 'checkbox';
+  box.value = domain;
+  box.checked = saved ? saved.includes(domain) : true;
+  box.onchange = () => { try { localStorage.setItem('group', JSON.stringify(ticked())); } catch {} };
+  label.append(box, ' ' + name);
+  $('group').append(label);
+}
+const ticked = () => [...document.querySelectorAll('#group input:checked')].map(b => b.value);
 
 function quick(box, items, input) {
   for (const [label, value] of items) {
@@ -51,7 +82,7 @@ function quick(box, items, input) {
     $(box).append(b);
   }
 }
-quick('sites', [['YouTube','youtube.com'],['TikTok','tiktok.com'],['Instagram','instagram.com'],['ChatGPT','chatgpt.com']], 'domain');
+quick('sites', [['YouTube','youtube.com'],['TikTok','tiktok.com'],['Instagram','instagram.com'],['Facebook','facebook.com'],['ChatGPT','chatgpt.com']], 'domain');
 quick('times', [['15 min',15],['30 min',30],['60 min',60]], 'minutes');
 
 async function api(path, data) {
@@ -64,6 +95,7 @@ async function refresh() {
     const data = await api('/status');
     if (!data.ok) return show(data.message);
     locks = data.locks;
+    schedules = data.schedules;
     draw();
   } catch { show('Can’t reach the server.'); }
 }
@@ -82,7 +114,22 @@ function draw() {
     return li;
   }));
   if (!locks.length) $('locks').textContent = 'Nothing is locked. Pick a site and a time to start.';
+  drawSchedules();
   tick();
+}
+
+function drawSchedules() {
+  $('schedules').replaceChildren(...schedules.map(s => {
+    const li = document.createElement('li');
+    const text = document.createElement('p');
+    const del = document.createElement('button');
+    text.textContent = `${s.start} to ${s.end}${s.on ? ' (on now)' : ''}: ${s.domains.join(', ')}`;
+    del.textContent = 'Delete';
+    del.disabled = s.on;
+    del.onclick = () => send('/unschedule', { id: s.id }, del);
+    li.append(text, del);
+    return li;
+  }));
 }
 
 function tick() {
@@ -104,6 +151,14 @@ async function send(path, data, button) {
 }
 
 $('lock').onclick = () => send('/lock', { domain: $('domain').value, minutes: Number($('minutes').value) }, $('lock'));
+$('focus').onclick = () => send('/lock', { domains: ticked(), minutes: Number($('minutes').value) || 60 }, $('focus'));
+$('save').onclick = () => {
+  const typed = $('domain').value.trim();
+  send('/schedule', {
+    domains: typed ? [typed] : ticked(), start: $('start').value, end: $('end').value,
+    zone: Intl.DateTimeFormat().resolvedOptions().timeZone
+  }, $('save'));
+};
 $('password').onchange = () => { show(''); refresh(); };
 
 const online = () => { $('offline').hidden = navigator.onLine; if (navigator.onLine) refresh(); };
