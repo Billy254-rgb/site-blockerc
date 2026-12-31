@@ -1,8 +1,9 @@
 {
-  "name": "site-blocker",
+  "name": "site-blockerc",
   "main": "worker.js",
   "compatibility_date": "2026-12-01",
   "keep_vars": true,
+  "rules": [{ "type": "Data", "globs": ["**/*.png"], "fallthrough": true }],
   "observability": { "enabled": true },
   "durable_objects": {
     "bindings": [{ "name": "LOCKS", "class_name": "Locks" }]
