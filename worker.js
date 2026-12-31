@@ -38,7 +38,7 @@ export default {
     }
     if (request.method === 'POST' && pathname === '/lock') {
       const body = await request.json().catch(() => ({}));
-      if (!env.APP_PASSWORD || body.password !== env.APP_PASSWORD) {
+      if (env.APP_PASSWORD && body.password !== env.APP_PASSWORD) {
         return reply('Wrong password.', 401);
       }
       const domain = cleanDomain(body.domain || '');
