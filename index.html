@@ -2,134 +2,230 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Site Blocker</title>
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/icon-192.png">
 <meta name="theme-color" content="#10243e">
 <style>
-  :root { color-scheme: light dark; --bg:#eef2f7; --card:#fff; --ink:#10243e; --line:#c5d0de; --go:#10243e; --on:#fff; }
-  @media (prefers-color-scheme: dark) { :root { --bg:#0b1a2e; --card:#132742; --ink:#eef2f7; --line:#35507a; --go:#f2b84b; --on:#10243e; } }
-  body { font-family: system-ui, sans-serif; background: var(--bg); color: var(--ink); max-width: 420px; margin: auto; padding: 20px; }
-  input, button { font: inherit; padding: 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--card); color: var(--ink); box-sizing: border-box; }
-  input { width: 100%; margin: 6px 0; }
-  .row { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0 14px; }
-  .row button { flex: 1; }
-  .main { width: 100%; background: var(--go); color: var(--on); font-weight: 600; margin-top: 8px; }
-  button:disabled { opacity: .5; }
-  li { list-style: none; background: var(--card); border-left: 5px solid var(--go); border-radius: 8px; padding: 12px; margin: 8px 0; }
-  ul { padding: 0; }
-  .row label { flex: 1; }
-  #group input { width: auto; }
-  time { display: block; font-size: 28px; font-variant-numeric: tabular-nums; margin: 4px 0 8px; }
-  #offline { background: #a8322d; color: #fff; padding: 10px; border-radius: 8px; }
+  :root { color-scheme: light dark; --bg:#f1f4f9; --card:#fff; --ink:#10243e; --soft:#566780; --line:#d8e0eb; --accent:#f2b84b; --tint:#fff5de; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#0a1626; --card:#122338; --ink:#eef2f7; --soft:#9fb0c8; --line:#29405f; --tint:#2c2a26; } }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; font-family: system-ui, sans-serif; background: var(--bg); color: var(--ink); }
+  header { background: #10243e; color: #fff; padding: calc(18px + env(safe-area-inset-top)) 20px 18px; }
+  header div, main, nav div { max-width: 460px; margin: auto; }
+  header div { display: flex; align-items: center; gap: 12px; }
+  header img { width: 40px; height: 40px; border-radius: 10px; }
+  h1 { font-size: 20px; margin: 0; }
+  header p { margin: 2px 0 0; font-size: 13px; color: #b9c8de; }
+  main { padding: 16px 16px calc(100px + env(safe-area-inset-bottom)); }
+  h2 { font-size: 15px; margin: 0 0 10px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 16px; margin-bottom: 14px; }
+  .hint { color: var(--soft); font-size: 13px; margin: 0 0 10px; }
+  button, input { font: inherit; color: inherit; border: 1px solid var(--line); border-radius: 12px; background: var(--card); min-height: 48px; padding: 10px 12px; }
+  input { width: 100%; }
+  button { cursor: pointer; }
+  button:disabled { opacity: .45; cursor: default; }
+  :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 10px; }
+  .tile { display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 13px; }
+  .tile b { width: 32px; height: 32px; line-height: 32px; border-radius: 50%; background: var(--bg); }
+  [aria-pressed="true"] { border-color: var(--accent); background: var(--tint); box-shadow: inset 0 0 0 1px var(--accent); }
+  .tile[aria-pressed="true"] b { background: var(--accent); color: #10243e; }
+  .chips { display: flex; gap: 8px; margin-bottom: 10px; }
+  .chips button { flex: 1; padding: 8px 4px; }
+  .primary { width: 100%; background: var(--accent); border-color: var(--accent); color: #10243e; font-weight: 700; }
+  .link { background: none; border: 0; color: var(--soft); text-decoration: underline; width: 100%; }
+  .times { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+  .times label { font-size: 13px; color: var(--soft); }
+  time { display: block; font-size: 34px; font-weight: 700; font-variant-numeric: tabular-nums; margin: 4px 0 10px; }
+  summary { cursor: pointer; font-size: 14px; }
+  details input { margin-top: 10px; }
+  nav { position: fixed; bottom: 0; left: 0; right: 0; background: var(--card); border-top: 1px solid var(--line); padding: 8px 8px calc(8px + env(safe-area-inset-bottom)); }
+  nav div { display: flex; gap: 6px; }
+  nav button { flex: 1; border-color: transparent; }
+  #toast { position: fixed; left: 16px; right: 16px; bottom: calc(80px + env(safe-area-inset-bottom)); max-width: 428px; margin: auto; background: #10243e; color: #fff; border: 1px solid var(--accent); border-radius: 12px; padding: 12px 16px; }
+  #offline { background: #a8322d; color: #fff; padding: 12px; border-radius: 12px; }
+  dialog { background: var(--card); color: var(--ink); border: 1px solid var(--line); border-radius: 16px; max-width: 340px; }
 </style>
 </head>
 <body>
-<h1>Site Blocker</h1>
-<p id="offline" hidden>You’re offline. Connect to the internet to lock a site. Existing locks still end on time.</p>
-<button id="install" class="main" hidden>Install app</button>
+<header><div><img src="/icon-192.png" alt=""><span><h1>Site Blocker</h1><p id="summary">Stay on track</p></span></div></header>
+<main>
+  <p id="offline" hidden>You’re offline. Connect to lock a site. Existing locks still end on time.</p>
+  <button id="install" class="primary card" hidden>Install app</button>
 
-<div class="row" id="sites"></div>
-<input id="domain" placeholder="Or type a site, e.g. reddit.com" autocapitalize="none">
-<div class="row" id="times"></div>
-<input id="minutes" type="number" min="1" max="10080" placeholder="Minutes">
-<input id="password" type="password" placeholder="Password (leave blank if none)">
-<button id="lock" class="main">Lock now</button>
-<p id="status" role="status"></p>
+  <section id="tab-lock">
+    <div class="card">
+      <h2>1. Choose what to block</h2>
+      <div class="grid" id="apps"></div>
+      <input id="domain" aria-label="Another site" placeholder="Another site, e.g. reddit.com" autocapitalize="none" inputmode="url">
+    </div>
+    <div class="card">
+      <h2>2. Choose how long</h2>
+      <div class="chips" id="durations"></div>
+      <input id="minutes" aria-label="Minutes" type="number" min="1" max="10080" value="30" inputmode="numeric">
+    </div>
+    <button id="lock" class="primary">Lock now</button>
+    <div class="card" style="margin-top:14px">
+      <h2>Focus mode</h2>
+      <p class="hint" id="focusList"></p>
+      <button id="focus" class="primary">Start focus</button>
+      <button id="saveFocus" class="link">Use my selection above for focus</button>
+    </div>
+  </section>
 
-<h2>Focus mode</h2>
-<p>Lock all the ticked apps at once, for the minutes above (60 if empty).</p>
-<div class="row" id="group"></div>
-<button id="focus" class="main">Start focus</button>
+  <section id="tab-schedule" hidden>
+    <div class="card">
+      <h2>New daily schedule</h2>
+      <p class="hint" id="target"></p>
+      <div class="times">
+        <label>From <input id="start" type="time" value="22:00"></label>
+        <label>To <input id="end" type="time" value="06:00"></label>
+      </div>
+      <button id="save" class="primary">Save schedule</button>
+    </div>
+    <div id="schedules"></div>
+  </section>
 
-<h2>Daily schedule</h2>
-<p>Blocks the site typed above, or the ticked apps if that box is empty, every day.</p>
-<div class="row">
-  <label>From <input id="start" type="time" value="22:00"></label>
-  <label>To <input id="end" type="time" value="06:00"></label>
-</div>
-<button id="save" class="main">Save schedule</button>
-<ul id="schedules"></ul>
+  <section id="tab-active" hidden><div id="locks"></div></section>
 
-<h2>Active locks</h2>
-<ul id="locks"></ul>
+  <details class="card" id="security"><summary>Password (only if you set one)</summary>
+    <input id="password" type="password" aria-label="Password" autocomplete="current-password">
+  </details>
+</main>
+<p id="toast" role="status" hidden></p>
+<nav><div>
+  <button data-tab="lock" aria-pressed="true">Lock</button>
+  <button data-tab="schedule" aria-pressed="false">Schedule</button>
+  <button data-tab="active" aria-pressed="false">Active</button>
+</div></nav>
+<dialog id="confirm">
+  <p id="question"></p>
+  <form method="dialog" class="chips"><button value="no">Cancel</button><button value="yes" class="primary">Yes, lock</button></form>
+</dialog>
 
 <script>
 const $ = id => document.getElementById(id);
-let locks = [], schedules = [];
+const apps = { 'youtube.com':'YouTube', 'tiktok.com':'TikTok', 'instagram.com':'Instagram', 'facebook.com':'Facebook', 'snapchat.com':'Snapchat', 'x.com':'X', 'whatsapp.com':'WhatsApp', 'reddit.com':'Reddit', 'chatgpt.com':'ChatGPT' };
+const picked = new Set();
+let locks = [], schedules = [], focusSet = Object.keys(apps).slice(0, 6), timer, installEvent;
+try { focusSet = JSON.parse(localStorage.getItem('group')) || focusSet; } catch {}
 
-const apps = [['YouTube','youtube.com'],['TikTok','tiktok.com'],['Instagram','instagram.com'],['Facebook','facebook.com'],['Snapchat','snapchat.com'],['X','x.com']];
-let saved;
-try { saved = JSON.parse(localStorage.getItem('group')); } catch {}
-for (const [name, domain] of apps) {
-  const label = document.createElement('label');
-  const box = document.createElement('input');
-  box.type = 'checkbox';
-  box.value = domain;
-  box.checked = saved ? saved.includes(domain) : true;
-  box.onchange = () => { try { localStorage.setItem('group', JSON.stringify(ticked())); } catch {} };
-  label.append(box, ' ' + name);
-  $('group').append(label);
-}
-const ticked = () => [...document.querySelectorAll('#group input:checked')].map(b => b.value);
+const el = (tag, text, cls) => {
+  const e = document.createElement(tag);
+  if (text) e.textContent = text;
+  if (cls) e.className = cls;
+  return e;
+};
+const names = list => list.map(d => apps[d] || d).join(', ');
+const chosen = () => [...picked, ...($('domain').value.trim() ? [$('domain').value.trim()] : [])];
+const span = m => m % 60 ? `${m} min` : `${m / 60} h`;
 
-function quick(box, items, input) {
-  for (const [label, value] of items) {
-    const b = document.createElement('button');
-    b.textContent = label;
-    b.onclick = () => $(input).value = value;
-    $(box).append(b);
-  }
+for (const [domain, name] of Object.entries(apps)) {
+  const b = el('button', '', 'tile');
+  b.setAttribute('aria-pressed', 'false');
+  b.append(el('b', name[0]), name);
+  b.onclick = () => {
+    picked.has(domain) ? picked.delete(domain) : picked.add(domain);
+    b.setAttribute('aria-pressed', picked.has(domain));
+    update();
+  };
+  $('apps').append(b);
 }
-quick('sites', [['YouTube','youtube.com'],['TikTok','tiktok.com'],['Instagram','instagram.com'],['Facebook','facebook.com'],['ChatGPT','chatgpt.com']], 'domain');
-quick('times', [['15 min',15],['30 min',30],['60 min',60]], 'minutes');
+for (const m of [15, 30, 60, 120]) {
+  const b = el('button', span(m));
+  b.dataset.m = m;
+  b.onclick = () => { $('minutes').value = m; update(); };
+  $('durations').append(b);
+}
+
+function update() {
+  const n = chosen().length, m = Number($('minutes').value);
+  document.querySelectorAll('[data-m]').forEach(b => b.setAttribute('aria-pressed', Number(b.dataset.m) === m));
+  $('lock').textContent = n ? `Lock ${n === 1 ? names(chosen()) : n + ' sites'} for ${m || '…'} min` : 'Choose a site to lock';
+  $('lock').disabled = !n || !(m > 0);
+  $('focusList').textContent = `Locks ${names(focusSet)} together, using the time above.`;
+  $('target').textContent = 'Blocks every day: ' + names(n ? chosen() : focusSet) + (n ? '' : ' (your focus apps)');
+}
+
+function toast(text) {
+  clearTimeout(timer);
+  $('toast').textContent = text;
+  $('toast').hidden = false;
+  timer = setTimeout(() => $('toast').hidden = true, 5000);
+}
 
 async function api(path, data) {
   const res = await fetch(path, { method: 'POST', body: JSON.stringify({ ...data, password: $('password').value }) });
+  if (res.status === 401) $('security').open = true;
   return { ok: res.ok, ...(await res.json()) };
 }
 
 async function refresh() {
   try {
     const data = await api('/status');
-    if (!data.ok) return show(data.message);
-    locks = data.locks;
-    schedules = data.schedules;
+    if (!data.ok) return toast(data.message);
+    ({ locks, schedules } = data);
     draw();
-  } catch { show('Can’t reach the server.'); }
+  } catch { toast('Can’t reach the server.'); }
 }
+
+async function send(path, data, button) {
+  const label = button.textContent;
+  button.disabled = true;
+  button.textContent = 'Working…';
+  try {
+    const res = await api(path, data);
+    toast(res.message);
+    await refresh();
+  } catch { toast('Can’t reach the server. Try again.'); }
+  button.textContent = label;
+  button.disabled = false;
+  update();
+}
+
+// Locks can't be undone here, so check before starting one
+function ask(question, yes) {
+  $('question').textContent = question;
+  $('confirm').returnValue = 'no';
+  $('confirm').onclose = () => $('confirm').returnValue === 'yes' && yes();
+  $('confirm').showModal();
+}
+
+function startLock(domains, button) {
+  const minutes = Number($('minutes').value);
+  if (!domains.length || !(minutes > 0)) return toast('Choose a site and a time first.');
+  ask(`Lock ${names(domains)} for ${minutes} minutes? You can’t unlock early from this app.`,
+    () => send('/lock', { domains, minutes }, button));
+}
+
+function empty(text) { return el('p', text, 'card hint'); }
 
 function draw() {
   $('locks').replaceChildren(...locks.map(l => {
-    const li = document.createElement('li');
-    const name = document.createElement('strong');
-    const left = document.createElement('time');
-    const more = document.createElement('button');
-    name.textContent = l.domain;
+    const card = el('div', '', 'card'), left = el('time'), more = el('button', 'Add 15 minutes');
     left.dataset.until = l.until;
-    more.textContent = 'Add 15 minutes';
     more.onclick = () => send('/extend', { domain: l.domain, minutes: 15 }, more);
-    li.append(name, left, more);
-    return li;
+    card.append(el('h2', names([l.domain])), left, more);
+    return card;
   }));
-  if (!locks.length) $('locks').textContent = 'Nothing is locked. Pick a site and a time to start.';
-  drawSchedules();
-  tick();
-}
+  if (!locks.length) $('locks').append(empty('No timed locks. Start one from the Lock tab.'));
 
-function drawSchedules() {
   $('schedules').replaceChildren(...schedules.map(s => {
-    const li = document.createElement('li');
-    const text = document.createElement('p');
-    const del = document.createElement('button');
-    text.textContent = `${s.start} to ${s.end}${s.on ? ' (on now)' : ''}: ${s.domains.join(', ')}`;
-    del.textContent = 'Delete';
+    const card = el('div', '', 'card'), del = el('button', s.on ? 'On now, can’t delete yet' : 'Delete');
     del.disabled = s.on;
     del.onclick = () => send('/unschedule', { id: s.id }, del);
-    li.append(text, del);
-    return li;
+    card.append(el('h2', `${s.start} to ${s.end}`), el('p', names(s.domains), 'hint'), del);
+    return card;
   }));
+  if (!schedules.length) $('schedules').append(empty('No schedules yet.'));
+
+  const on = schedules.filter(s => s.on).length;
+  $('summary').textContent = locks.length || on ? `${locks.length} timed lock(s), ${on} schedule(s) on` : 'Nothing is locked right now';
+  document.querySelector('[data-tab=active]').textContent = locks.length ? `Active (${locks.length})` : 'Active';
+  tick();
 }
 
 function tick() {
@@ -140,26 +236,30 @@ function tick() {
   });
 }
 
-const show = text => $('status').textContent = text;
+document.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => {
+  document.querySelectorAll('[data-tab]').forEach(o => {
+    o.setAttribute('aria-pressed', o === b);
+    $('tab-' + o.dataset.tab).hidden = o !== b;
+  });
+  update();
+  scrollTo(0, 0);
+});
 
-async function send(path, data, button) {
-  button.disabled = true;
-  show('Working…');
-  try { show((await api(path, data)).message); await refresh(); }
-  catch { show('Can’t reach the server. Try again.'); }
-  button.disabled = false;
-}
-
-$('lock').onclick = () => send('/lock', { domain: $('domain').value, minutes: Number($('minutes').value) }, $('lock'));
-$('focus').onclick = () => send('/lock', { domains: ticked(), minutes: Number($('minutes').value) || 60 }, $('focus'));
-$('save').onclick = () => {
-  const typed = $('domain').value.trim();
-  send('/schedule', {
-    domains: typed ? [typed] : ticked(), start: $('start').value, end: $('end').value,
-    zone: Intl.DateTimeFormat().resolvedOptions().timeZone
-  }, $('save'));
+$('domain').oninput = $('minutes').oninput = update;
+$('lock').onclick = () => startLock(chosen(), $('lock'));
+$('focus').onclick = () => startLock(focusSet, $('focus'));
+$('saveFocus').onclick = () => {
+  if (!chosen().length || chosen().length > 8) return toast('Select 1 to 8 apps first.');
+  focusSet = chosen();
+  try { localStorage.setItem('group', JSON.stringify(focusSet)); } catch {}
+  update();
+  toast('Focus apps saved.');
 };
-$('password').onchange = () => { show(''); refresh(); };
+$('save').onclick = () => send('/schedule', {
+  domains: chosen().length ? chosen() : focusSet, start: $('start').value, end: $('end').value,
+  zone: Intl.DateTimeFormat().resolvedOptions().timeZone
+}, $('save'));
+$('password').onchange = refresh;
 
 const online = () => { $('offline').hidden = navigator.onLine; if (navigator.onLine) refresh(); };
 addEventListener('online', online);
@@ -167,13 +267,12 @@ addEventListener('offline', online);
 document.addEventListener('visibilitychange', () => document.hidden || refresh());
 setInterval(tick, 1000);
 setInterval(() => document.hidden || refresh(), 30000);
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvent = e; $('install').hidden = false; });
+$('install').onclick = () => { installEvent.prompt(); $('install').hidden = true; };
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js');
+update();
 draw();
 online();
-
-let prompt_;
-addEventListener('beforeinstallprompt', e => { e.preventDefault(); prompt_ = e; $('install').hidden = false; });
-$('install').onclick = () => { prompt_.prompt(); $('install').hidden = true; };
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js');
 </script>
 </body>
 </html>
