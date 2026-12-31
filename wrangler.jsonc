@@ -1,0 +1,11 @@
+{
+  "name": "site-blocker",
+  "main": "worker.js",
+  "compatibility_date": "2026-12-01",
+  "keep_vars": true,
+  "observability": { "enabled": true },
+  "durable_objects": {
+    "bindings": [{ "name": "LOCKS", "class_name": "Locks" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Locks"] }]
+}

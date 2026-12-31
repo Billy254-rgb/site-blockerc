@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Site Blocker</title>
+  <style>
+    body {
+      font-family: sans-serif;
+      padding: 20px;
+      max-width: 400px;
+      margin: auto;
+    }
+    input, button {
+      width: 100%;
+      padding: 12px;
+      margin: 8px 0;
+      font-size: 16px;
+      box-sizing: border-box;
+    }
+    button {
+      background: #d9534f;
+      color: white;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    #status {
+      margin-top: 12px;
+      font-weight: bold;
+    }
+  </style>
+</head>
+<body>
+  <h2>Block a Site or App</h2>
+  <input id="domain" placeholder="e.g. youtube.com or tiktok.com" />
+  <input id="minutes" type="number" min="1" placeholder="Minutes to lock (e.g. 30)" />
+  <input id="password" type="password" placeholder="Password" />
+  <button onclick="lockSite()">Lock Now</button>
+  <p id="status"></p>
+
+  <script>
+    async function lockSite() {
+      const domain = document.getElementById('domain').value.trim().toLowerCase();
+      const minutes = Number(document.getElementById('minutes').value);
+      const statusEl = document.getElementById('status');
+      const password = document.getElementById('password').value;
+
+      if (!domain || !minutes || minutes <= 0) {
+        statusEl.innerText = "Please enter a valid domain and number of minutes.";
+        return;
+      }
+
+      statusEl.innerText = "Locking...";
+
+      try {
+        const res = await fetch('/lock', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ domain, minutes, password })
+        });
+        const data = await res.json();
+        statusEl.innerText = data.message;
+      } catch (err) {
+        statusEl.innerText = "Error connecting to server.";
+      }
+    }
+  </script>
+</body>
+</html>
