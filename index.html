@@ -1,70 +1,124 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Site Blocker</title>
-  <style>
-    body {
-      font-family: sans-serif;
-      padding: 20px;
-      max-width: 400px;
-      margin: auto;
-    }
-    input, button {
-      width: 100%;
-      padding: 12px;
-      margin: 8px 0;
-      font-size: 16px;
-      box-sizing: border-box;
-    }
-    button {
-      background: #d9534f;
-      color: white;
-      border: none;
-      border-radius: 6px;
-      cursor: pointer;
-    }
-    #status {
-      margin-top: 12px;
-      font-weight: bold;
-    }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Site Blocker</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/icon-192.png">
+<meta name="theme-color" content="#10243e">
+<style>
+  :root { color-scheme: light dark; --bg:#eef2f7; --card:#fff; --ink:#10243e; --line:#c5d0de; --go:#10243e; --on:#fff; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#0b1a2e; --card:#132742; --ink:#eef2f7; --line:#35507a; --go:#f2b84b; --on:#10243e; } }
+  body { font-family: system-ui, sans-serif; background: var(--bg); color: var(--ink); max-width: 420px; margin: auto; padding: 20px; }
+  input, button { font: inherit; padding: 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--card); color: var(--ink); box-sizing: border-box; }
+  input { width: 100%; margin: 6px 0; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0 14px; }
+  .row button { flex: 1; }
+  .main { width: 100%; background: var(--go); color: var(--on); font-weight: 600; margin-top: 8px; }
+  button:disabled { opacity: .5; }
+  li { list-style: none; background: var(--card); border-left: 5px solid var(--go); border-radius: 8px; padding: 12px; margin: 8px 0; }
+  ul { padding: 0; }
+  time { display: block; font-size: 28px; font-variant-numeric: tabular-nums; margin: 4px 0 8px; }
+  #offline { background: #a8322d; color: #fff; padding: 10px; border-radius: 8px; }
+</style>
 </head>
 <body>
-  <h2>Block a Site or App</h2>
-  <input id="domain" placeholder="e.g. youtube.com or tiktok.com" />
-  <input id="minutes" type="number" min="1" placeholder="Minutes to lock (e.g. 30)" />
-  <input id="password" type="password" placeholder="Password (leave blank if none)" />
-  <button onclick="lockSite()">Lock Now</button>
-  <p id="status"></p>
+<h1>Site Blocker</h1>
+<p id="offline" hidden>You’re offline. Connect to the internet to lock a site. Existing locks still end on time.</p>
+<button id="install" class="main" hidden>Install app</button>
 
-  <script>
-    async function lockSite() {
-      const domain = document.getElementById('domain').value.trim().toLowerCase();
-      const minutes = Number(document.getElementById('minutes').value);
-      const statusEl = document.getElementById('status');
-      const password = document.getElementById('password').value;
+<div class="row" id="sites"></div>
+<input id="domain" placeholder="Or type a site, e.g. reddit.com" autocapitalize="none">
+<div class="row" id="times"></div>
+<input id="minutes" type="number" min="1" max="10080" placeholder="Minutes">
+<input id="password" type="password" placeholder="Password (leave blank if none)">
+<button id="lock" class="main">Lock now</button>
+<p id="status" role="status"></p>
 
-      if (!domain || !minutes || minutes <= 0) {
-        statusEl.innerText = "Please enter a valid domain and number of minutes.";
-        return;
-      }
+<h2>Active locks</h2>
+<ul id="locks"></ul>
 
-      statusEl.innerText = "Locking...";
+<script>
+const $ = id => document.getElementById(id);
+let locks = [];
 
-      try {
-        const res = await fetch('/lock', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ domain, minutes, password })
-        });
-        const data = await res.json();
-        statusEl.innerText = data.message;
-      } catch (err) {
-        statusEl.innerText = "Error connecting to server.";
-      }
-    }
-  </script>
+function quick(box, items, input) {
+  for (const [label, value] of items) {
+    const b = document.createElement('button');
+    b.textContent = label;
+    b.onclick = () => $(input).value = value;
+    $(box).append(b);
+  }
+}
+quick('sites', [['YouTube','youtube.com'],['TikTok','tiktok.com'],['Instagram','instagram.com'],['ChatGPT','chatgpt.com']], 'domain');
+quick('times', [['15 min',15],['30 min',30],['60 min',60]], 'minutes');
+
+async function api(path, data) {
+  const res = await fetch(path, { method: 'POST', body: JSON.stringify({ ...data, password: $('password').value }) });
+  return { ok: res.ok, ...(await res.json()) };
+}
+
+async function refresh() {
+  try {
+    const data = await api('/status');
+    if (!data.ok) return show(data.message);
+    locks = data.locks;
+    draw();
+  } catch { show('Can’t reach the server.'); }
+}
+
+function draw() {
+  $('locks').replaceChildren(...locks.map(l => {
+    const li = document.createElement('li');
+    const name = document.createElement('strong');
+    const left = document.createElement('time');
+    const more = document.createElement('button');
+    name.textContent = l.domain;
+    left.dataset.until = l.until;
+    more.textContent = 'Add 15 minutes';
+    more.onclick = () => send('/extend', { domain: l.domain, minutes: 15 }, more);
+    li.append(name, left, more);
+    return li;
+  }));
+  if (!locks.length) $('locks').textContent = 'Nothing is locked. Pick a site and a time to start.';
+  tick();
+}
+
+function tick() {
+  document.querySelectorAll('time').forEach(t => {
+    const s = Math.max(0, Math.ceil((t.dataset.until - Date.now()) / 1000));
+    const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60;
+    t.textContent = s ? `${h ? h + 'h ' : ''}${m}m ${String(s % 60).padStart(2, '0')}s` : 'Unlocking…';
+  });
+}
+
+const show = text => $('status').textContent = text;
+
+async function send(path, data, button) {
+  button.disabled = true;
+  show('Working…');
+  try { show((await api(path, data)).message); await refresh(); }
+  catch { show('Can’t reach the server. Try again.'); }
+  button.disabled = false;
+}
+
+$('lock').onclick = () => send('/lock', { domain: $('domain').value, minutes: Number($('minutes').value) }, $('lock'));
+$('password').onchange = () => { show(''); refresh(); };
+
+const online = () => { $('offline').hidden = navigator.onLine; if (navigator.onLine) refresh(); };
+addEventListener('online', online);
+addEventListener('offline', online);
+document.addEventListener('visibilitychange', () => document.hidden || refresh());
+setInterval(tick, 1000);
+setInterval(() => document.hidden || refresh(), 30000);
+draw();
+online();
+
+let prompt_;
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); prompt_ = e; $('install').hidden = false; });
+$('install').onclick = () => { prompt_.prompt(); $('install').hidden = true; };
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js');
+</script>
 </body>
 </html>
